@@ -11,6 +11,7 @@ import base64
 import io
 import json
 import os
+import re
 import threading
 import time
 import webbrowser
@@ -25,7 +26,7 @@ import painter
 import qwen
 from explorer import Expedition, GOALS
 from img_knob import contrast_1d, write_animation
-from space import Space
+from space import Space, unit
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SOURCES = ('spot', 'word', 'thought')
@@ -45,6 +46,12 @@ def fenced_words(fence, out_dir):
     return path
 
 
+def broken(text):
+    """Words that fell apart under too strong a push: one sign or word over and over."""
+    words = re.findall(r'\w+', text.lower())
+    return bool(re.search(r'([^\w\s])\1{5,}', text)) or (len(words) >= 8 and len(set(words)) / len(words) < 0.4)
+
+
 class Loose:
     def __init__(self, lens, picture_filter=None, fence=None, size=512, seed=42, per_leg=7, limit=None,
                  goal=GOALS[0], start='thought', runs=os.path.join(HERE, 'runs')):
@@ -58,7 +65,7 @@ class Loose:
         clean = space.clean
         space.clean = lambda c: '' if self.fence.blocked(c) else clean(c)
         self.exp = Expedition(self.lm, space, goal=goal, start=start, step_delay=0.0)
-        self.knob = dict(source='spot', words=1.0, picture=1.0, mind=1.0, sealed=True, per_step=1)
+        self.knob = dict(source='spot', words=1.0, picture=1.0, mind=1.0, sealed=True, per_step=1, restless=True)
         self.size, self.seed, self.per_leg = size, seed, per_leg
         self.folder = os.path.join(runs, time.strftime('%Y%m%d-%H%M%S'))
         os.makedirs(self.folder, exist_ok=True)
@@ -67,6 +74,8 @@ class Loose:
         self.guard = dict(freeze=False, black=False, drop=-1, stops=0)    # drop: nothing up to this frame may be shown
         self.cursor = None              # (spot being painted, steps of the leg still ahead of it)
         self.last_spot, self.walked = None, []
+        self.been, self.heard_at = [], None     # for getting unstuck
+        self.rng = np.random.default_rng(seed)
         self._watch()
 
     # ------------------------------------------------------------------ listening in on the explorer
@@ -94,8 +103,42 @@ class Loose:
                 if hook:
                     hook.remove()
 
-        self.exp.observe, self.lm.reply = seen, thinking
+        listen = self.exp.listen
+
+        def listen_once():
+            exp = self.exp
+            spot, strength = exp.body.p.copy(), exp.steer
+            if self.heard_at is not None and self.heard_at[1] == strength \
+                    and np.linalg.norm(spot - self.heard_at[0]) < 0.25 * exp.sp.m:
+                exp.recent.append('You already listened here. It says the same thing until you move.')
+                exp.event('(already listened at this spot, not asking again)', 'world')
+                return
+            self.heard_at = (spot, strength)
+            listen()
+            if broken(exp.listens[-1]['here']):             # do not feed the breakage back into its mind
+                exp.recent[-1] = 'You listened here, but only broken words came out.'
+                exp.event(f'(the words broke at listen strength {strength:g}; around 1 is safer)', 'world')
+
+        self.exp.observe, self.lm.reply, self.exp.listen = seen, thinking, listen_once
         self.walked.append(dict(p=self.exp.body.p.copy(), word=self.exp.near[0][0]))
+
+    # ------------------------------------------------------------------ getting unstuck
+    def circling(self):
+        """True when the nearest concepts are still largely those of three decisions ago."""
+        self.been = (self.been + [{w for w, _, _ in self.exp.near}])[-4:]
+        return len(self.been) == 4 and len(self.been[0] & self.been[-1]) >= 3
+
+    def carry_away(self):
+        """The program, not the model, picks a far word and sends the explorer there. The page says so."""
+        exp, sp = self.exp, self.exp.sp
+        cos = sp.U @ unit(exp.body.p)
+        common = min(len(sp.words), 3000)                   # the list starts with the common words
+        far = np.argsort(cos[:common])[:max(common // 5, 1)]
+        here, there = exp.near[0][0], sp.words[int(self.rng.choice(far))]
+        exp.event(f'restless: it was circling "{here}", so the program sends it to "{there}"', 'you')
+        exp.recent = [f'You had been circling "{here}" for too long and are being carried away.']
+        exp.last_actions, self.been = [], []
+        exp.act({'op': 'go', 'a': there}, by='restless')
 
     # ------------------------------------------------------------------ one leg: walk, then paint
     def shots(self, walked, k):
@@ -160,7 +203,10 @@ class Loose:
     def leg(self):
         self.lens.swap.use(self.lens.encoder)
         self.walked = self.walked[-1:] if self.count == 0 else []
-        self.exp.think()
+        if self.knob['restless'] and not self.exp.queue and self.circling():
+            self.carry_away()
+        else:
+            self.exp.think()
         self.paint(self.walked)
 
     def run(self, stop):
@@ -213,8 +259,9 @@ class Loose:
         for name, lo, hi in (('words', 0.0, 3.0), ('picture', 0.0, 2.5), ('mind', 0.3, 2.0)):
             if name in c:
                 k[name] = float(np.clip(float(c[name]), lo, hi))
-        if 'sealed' in c:
-            k['sealed'] = bool(c['sealed'])
+        for name in ('sealed', 'restless'):
+            if name in c:
+                k[name] = bool(c[name])
         if 'per_step' in c:
             k['per_step'] = int(np.clip(int(c['per_step']), 1, 6))
         return dict(ok=True, knob=k)

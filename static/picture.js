@@ -26,6 +26,7 @@ document.getElementById('c_paint').insertAdjacentHTML('beforeend', `
  <div class="knobs">
   <div><label>paint <select id="k_source"><option value="spot">the spot itself</option><option value="word">the nearest word</option><option value="thought">what it thinks</option></select></label>
        <label><input type="checkbox" id="k_sealed" checked> sealed</label>
+       <label title="when it circles one area, send it somewhere far"><input type="checkbox" id="k_restless" checked> restless</label>
        <label>in-betweens <input type="number" id="k_per_step" value="1" min="1" max="6"></label></div>
   <div><label>knob: words <input type="range" id="k_words" min="0" max="3" step="0.05" value="1"> <b id="v_words">1.00</b></label>
        <label>picture <input type="range" id="k_picture" min="0" max="2.5" step="0.05" value="1"> <b id="v_picture">1.00</b></label></div>
@@ -88,6 +89,7 @@ for (const id of ['words', 'picture', 'mind']) {
 }
 $('k_source').onchange = () => post('/knob', {source: $('k_source').value});
 $('k_sealed').onchange = () => post('/knob', {sealed: $('k_sealed').checked});
+$('k_restless').onchange = () => post('/knob', {restless: $('k_restless').checked});
 $('k_per_step').onchange = () => post('/knob', {per_step: +$('k_per_step').value});
 $('freeze').onclick = () => set({freeze: !guard.freeze});
 $('black').onclick = () => set({black: !guard.black});

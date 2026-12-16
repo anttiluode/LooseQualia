@@ -73,6 +73,24 @@ class LooseQualia(unittest.TestCase):
         self.assertEqual(app.count, before)
         self.assertGreater(app.skipped, 0)
 
+    def test_it_does_not_stay_stuck(self):
+        app = self.app
+        app.exp.steer, app.heard_at, app.been = 1.0, None, []
+        before = app.exp.stats["listens"]
+        self.assertTrue(loose.broken('anime and anime,, and,,,,,,,,,,,,,,'))
+        self.assertFalse(loose.broken('I am thinking about the sea and the ships that cross it.'))
+        app.exp.listen()
+        app.exp.listen()                                     # same spot, same push: asked only once
+        self.assertEqual(app.exp.stats['listens'] - before, 1)
+        app.exp.steer = 2.0
+        app.exp.listen()
+        self.assertEqual(app.exp.stats['listens'] - before, 2)
+        self.assertEqual([app.circling() for _ in range(4)], [False, False, False, True])
+        start = app.exp.body.p.copy()
+        app.carry_away()
+        self.assertGreater(float(np.linalg.norm(app.exp.body.p - start)), 0.5 * app.exp.sp.m)
+        self.assertTrue(any('restless:' in e['text'] for e in app.exp.events))
+
     def test_stop_drops_what_the_audience_has_not_seen(self):
         app = self.app
         guard = app.set_guard(dict(freeze=True, black=True))['guard']

@@ -69,6 +69,16 @@ spoken after the same delay as a picture. If the explorer thinks faster than the
 are skipped. STOP, Freeze and Black silence it, and fenced words are never read. Some voices (the "Online"
 ones in Edge) send the text to the browser maker's server to be spoken.
 
+## When it gets stuck
+
+A small model likes to circle one idea, or to choose LISTEN again and again on one spot. Three things act
+against that:
+
+- **restless** (on by default): if its nearest concepts are still largely the same as three decisions ago, the
+  program picks a far word and sends it there. That move is the program's, not the model's, and the log says so.
+- The same spot at the same listen strength is only listened to once.
+- If the listening words fall apart (usually strength 2 to 3), they are not fed back into its thinking.
+
 ## Showing it live
 
 Open http://127.0.0.1:8020/preview in a second window that the audience cannot see. Pictures appear there as
