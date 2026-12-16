@@ -6,8 +6,7 @@ It joins two earlier projects: [InnerSpace](https://github.com/anttiluode/InnerS
 galaxy) and [SemanticControlKnob](https://github.com/anttiluode/SemanticControlKnob) (the knob on
 FLUX.2 klein).
 
-**Status:** the plumbing is tested with tiny random models only. It has not been run on the real weights, so
-how the pictures look, how the explorer behaves and how fast it goes are still unknown.
+**Status:** it runs on the real weights on an RTX 3060 (12 GB). The automated tests use tiny random models.
 
 ## Run it
 
@@ -59,6 +58,17 @@ The galaxy positions are a PCA of this model's own word states.
 
 The noise seed is the same for every picture, so changes come from where the explorer is.
 
+## The page
+
+Four columns, so no window sits on another: stats and journal, the galaxy with its goal, Listen and log, the
+painting, and the explorer's mind with the controls. **Size** cycles the picture: normal, bigger (knobs put
+away), full screen. A window narrower than 1200 px stacks them and scrolls.
+
+**Read its thoughts aloud** uses the browser's own speech voices; pick one under the checkbox. A thought is
+spoken after the same delay as a picture. If the explorer thinks faster than the voice talks, older thoughts
+are skipped. STOP, Freeze and Black silence it, and fenced words are never read. Some voices (the "Online"
+ones in Edge) send the text to the browser maker's server to be spoken.
+
 ## Showing it live
 
 Open http://127.0.0.1:8020/preview in a second window that the audience cannot see. Pictures appear there as
@@ -87,6 +97,6 @@ runs the tests the same way.
 
 `loose.py` the program, `painter.py` spot to picture, `static/` the pages, `tiny.py` the test models.
 `space.py`, `ring.py`, `explorer.py`, `brain.py`, `qwen.py` and `data/words.json` come unchanged from
-InnerSpace. `flux_knob.py` and `img_knob.py` come unchanged from SemanticControlKnob.
+InnerSpace (its page is rearranged here). `flux_knob.py` and `img_knob.py` come unchanged from SemanticControlKnob.
 
 MIT licence. FLUX.2 klein 4B and Qwen3 are Apache 2.0.

@@ -64,7 +64,7 @@ class Loose:
         os.makedirs(self.folder, exist_ok=True)
         self.lock = threading.Lock()
         self.frames, self.count, self.skipped = [], 0, 0
-        self.guard = dict(freeze=False, black=False, drop=-1)    # drop: nothing up to this frame may still be shown
+        self.guard = dict(freeze=False, black=False, drop=-1, stops=0)    # drop: nothing up to this frame may be shown
         self.cursor = None              # (spot being painted, steps of the leg still ahead of it)
         self.last_spot, self.walked = None, []
         self._watch()
@@ -191,7 +191,8 @@ class Loose:
         with self.lock:
             after = max(after, self.guard['drop'])              # dropped pictures are not even sent
             return dict(items=[f for f in self.frames if f['i'] > after][:6], count=self.count,
-                        skipped=self.skipped, guard=dict(self.guard), folder=self.folder)
+                        skipped=self.skipped, guard=dict(self.guard), folder=self.folder,
+                        say='' if self.fence.blocked(self.exp.thought) else self.exp.thought)
 
     def set_guard(self, c):
         """Freeze / black / drop, from the preview window or the show window. It lives here so both obey it."""
@@ -201,6 +202,8 @@ class Loose:
                     self.guard[name] = bool(c[name])
             if c.get('drop') or c.get('freeze'):
                 self.guard['drop'] = self.count - 1
+            if c.get('drop') or c.get('freeze') or c.get('black'):
+                self.guard['stops'] += 1                        # tells the voice to forget what it was about to say
             return dict(ok=True, guard=dict(self.guard))
 
     def set_knob(self, c):

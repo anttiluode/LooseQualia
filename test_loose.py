@@ -77,6 +77,11 @@ class LooseQualia(unittest.TestCase):
         app = self.app
         guard = app.set_guard(dict(freeze=True, black=True))['guard']
         self.assertEqual(guard['drop'], app.count - 1)
+        self.assertEqual(guard['stops'], 1)                  # the voice is told to forget what it had queued
+        app.exp.thought = 'I will look at the sea.'
+        self.assertEqual(app.new_frames(-1)['say'], 'I will look at the sea.')
+        app.exp.thought = 'blood everywhere'                 # a fenced thought is never read out
+        self.assertEqual(app.new_frames(-1)['say'], '')
         self.assertEqual(app.new_frames(-1)['items'], [])
         self.assertEqual(app.set_guard(dict(freeze=False, black=False))['guard']['drop'], app.count - 1)
 
