@@ -1,7 +1,7 @@
 # LooseQualia
 
-> **The latest version is [LooseQualia3](https://github.com/anttiluode/LooseQualia3)**, where the explorer moves
-> more: its walking wears the model, and the wear fades again.
+> **The latest version is [LooseQualia3](https://github.com/anttiluode/LooseQualia3)**, with a much larger space of
+> words.
 
 A frozen Qwen walks through its own concepts. FLUX paints where it stands. A contrast knob sits in between.
 
